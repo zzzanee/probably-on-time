@@ -100,6 +100,30 @@ def display(timer, message=None):
     sys.stdout.flush()
 
 
+def finish_summary(expected, elapsed):
+    '''Compare active real seconds with the requested countdown duration.'''
+    difference = abs(elapsed - expected)
+    if round(difference, 1) == 0:
+        return 'Finished on time.'
+    amount = f'{difference / 60:.1f} min' if difference >= 60 else f'{difference:.1f}s'
+    direction = 'faster' if elapsed < expected else 'slower'
+    return f'Finished {amount} ({difference / expected:.1%}) {direction} than expected.'
+
+
+def parse_duration(value):
+    '''Parse positive mm:ss or hh:mm:ss, shared by the CLI and desktop app.'''
+    value = value.strip()
+    if not re.fullmatch(r'[0-9]+:[0-5][0-9](?::[0-5][0-9])?', value):
+        raise ValueError('Use mm:ss or hh:mm:ss')
+    duration = 0
+    for part in value.split(':'):
+        duration = duration * 60 + int(part)
+    duration = float(duration)
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError('Duration must be positive and finite')
+    return duration
+
+
 def prompt_duration():
     '''
     Ask for a positive duration as mm:ss or hh:mm:ss, retrying invalid input.
@@ -110,16 +134,7 @@ def prompt_duration():
     '''
     while True:
         try:
-            value = input('Timer length (mm:ss or hh:mm:ss): ').strip()
-            if not re.fullmatch(r'[0-9]+:[0-5][0-9](?::[0-5][0-9])?', value):
-                raise ValueError
-            duration = 0
-            for part in value.split(':'):
-                duration = duration * 60 + int(part)
-            duration = float(duration)
-            if not math.isfinite(duration) or duration <= 0:
-                raise ValueError
-            return duration
+            return parse_duration(input('Timer length (mm:ss or hh:mm:ss): '))
         except (ValueError, OverflowError):
             print('Enter a positive time as mm:ss or hh:mm:ss (for example, 02:30 or 01:15:00).')
 
